@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Application</title>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/4.6.0/remixicon.min.css">
+    <style>
+        :where([class^="ri-"])::before { content: "\f3c2"; }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        
+        /* Smooth transitions */
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+        
+        /* Event colors */
+        .event-breakfast {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .event-meeting {
+            background-color: #dbeafe;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .event-lunch {
+            background-color: #f0fdf4;
+            border-left: 4px solid #10b981;
+        }
+        
+        .event-happy-hour {
+            background-color: #fdf2f8;
+            border-left: 4px solid #ec4899;
+        }
+        
+        .event-custom {
+            background-color: #e0e7ff;
+            border-left: 4px solid #8b5cf6;
+        }
+        
+        /* Calendar layout */
+        .calendar-container {
+            width: 48%;
+        }
+        
+        .sidebar-container {
+            width: 52%;
+        }
+        
+        /* Compact month navigator */
+        .month-navigator {
+            font-size: 0.7rem;
+        }
+        
+        .month-navigator .day-cell {
+            padding: 0.15rem;
+            height: 1.5rem;
+            width: 1.5rem;
+        }
+        
+        .month-navigator .week-number {
+            font-size: 0.6rem;
+            padding: 0.15rem;
+        }
+        
+        /* Sidebar styling */
+        .sidebar-container {
+            padding: 1.5rem;
+        }
+        
+        .fruit-container {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .month-calendar {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            margin-bottom: 1.5rem;
+        }
+        
+        .month-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        
+        .month-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        
+        .month-nav-button {
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4b5563;
+            transition: color 0.3s;
+        }
+        
+        .month-nav-button:hover {
+            color: #1f2937;
+        }
+        
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 0.25rem;
+            font-size: 0.75rem;
+        }
+        
+        .calendar-header {
+            text-align: center;
+            font-weight: 500;
+            color: #4b5563;
+            padding: 0.25rem;
+        }
+        
+        .calendar-day {
+            text-align: center;
+            padding: 0.25rem;
+            color: #1f2937;
+        }
+        
+        .week-number {
+            text-align: center;
+            padding: 0.25rem;
+            font-size: 0.6rem;
+            color: #6b7280;
+        }
+        
+        .current-day {
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 0.25rem;
+        }
+        
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="flex h-screen">
+        <!-- Main Calendar Area (Left Side - <50% width) -->
+        <div class="calendar-container bg-white border-r border-gray-200 flex flex-col">
+            <!-- Header -->
+            <div class="p-4 border-b border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-6 h-6 flex items-center justify-center cursor-pointer hover:bg-gray-100 rounded">
+                            <i class="ri-calendar-line text-red-500 ri-lg"></i>
+                        </div>
+                        <div class="w-6 h-6 flex items-center justify-center cursor-pointer hover:bg-gray-100 rounded">
+                            <i class="ri-calendar-2-line text-red-500 ri-lg"></i>
+                        </div>
+                        <div class="w-6 h-6 flex items-center justify-center cursor-pointer hover:bg-gray-100 rounded">
+                            <i class="ri-calendar-check-line text-red-500 ri-lg"></i>
+                        </div>
+                    </div>
+                    <div class="text-lg font-medium text-green-600" id="current-date">October 29, 2025</div>
+                    <div class="flex items-center space-x-1">
+                        <div class="w-8 h-8 flex items-center justify-center">
+                            <i class="ri-calendar-line text-red-500"></i>
+                        </div>
+                        <span class="text-sm font-medium text-red-500">31</span>
+                        <div class="w-8 h-8 flex items-center justify-center">
+                            <i class="ri-calendar-line text-red-500"></i>
+                        </div>
+                        <span class="text-sm font-medium text-red-500">7</span>
+                        <div class="w-8 h-8 flex items-center justify-center">
+                            <i class="ri-calendar-line text-red-500"></i>
+                        </div>
+                        <span class="text-sm font-medium text-red-500">1</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <button id="prev-day" class="w-8 h-8 flex items-center justify-center bg-gray-600 text-white rounded !rounded-button hover:bg-gray-700 transition-all">
+                            <i class="ri-arrow-left-line"></i>
+                        </button>
+                        <button id="next-day" class="w-8 h-8 flex items-center justify-center bg-gray-600 text-white rounded !rounded-button hover:bg-gray-700 transition-all">
+                            <i class="ri-arrow-right-line"></i>
+                        </button>
+                        <button id="today-btn" class="px-3 py-1 bg-gray-600 text-white text-sm rounded !rounded-button whitespace-nowrap hover:bg-gray-700 transition-all">today</button>
+                    </div>
+                    
+                    <h2 class="text-xl font-semibold" id="display-date">October 29, 2025</h2>
+                    
+                    <div class="flex bg-gray-600 rounded !rounded-button overflow-hidden">
+                        <button class="px-3 py-1 text-white text-sm whitespace-nowrap hover:bg-gray-700 transition-all">year</button>
+                        <button class="px-3 py-1 text-white text-sm whitespace-nowrap hover:bg-gray-700 transition-all">month</button>
+                        <button class="px-3 py-1 text-white text-sm whitespace-nowrap hover:bg-gray-700 transition-all">week</button>
+                        <button class="px-3 py-1 bg-white text-gray-600 text-sm whitespace-nowrap">day</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar Content -->
+            <div class="flex-1 overflow-auto custom-scrollbar">
+                <div class="flex">
+                    <!-- Week indicator -->
+                    <div class="w-12 bg-gray-100 text-center py-2">
+                        <span class="text-xs font-medium text-gray-600">W 44</span>
+                    </div>
+                    
+                    <!-- Day header -->
+                    <div class="flex-1">
+                        <div class="bg-gray-100 p-2 text-center border-b border-gray-200">
+                            <span class="text-sm font-medium" id="day-name">Wednesday</span>
+                        </div>
+                        
+                        <!-- Time slots -->
+                        <div class="relative">
+                            <!-- Time labels and events -->
+                            <div class="space-y-0">
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">8am</div>
+                                    <div class="flex-1 relative">
+                                        <div class="event-breakfast absolute inset-0 flex items-center rounded-r cursor-pointer hover:opacity-90 transition-all">
+                                            <div class="w-1 h-6 bg-yellow-500 mr-2"></div>
+                                            <span class="text-sm">Breakfast</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">9am</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">10am</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">11am</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">12pm</div>
+                                    <div class="flex-1 relative">
+                                        <div class="event-lunch absolute inset-0 flex items-center rounded-r cursor-pointer hover:opacity-90 transition-all">
+                                            <div class="w-1 h-6 bg-green-500 mr-2"></div>
+                                            <span class="text-sm">Lunch</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">1pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">2pm</div>
+                                    <div class="flex-1 relative">
+                                        <div class="event-meeting absolute inset-0 flex items-center rounded-r cursor-pointer hover:opacity-90 transition-all">
+                                            <div class="w-1 h-6 bg-blue-500 mr-2"></div>
+                                            <span class="text-sm">Meeting</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">3pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">4pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">5pm</div>
+                                    <div class="flex-1 relative">
+                                        <div class="event-happy-hour absolute inset-0 flex items-center rounded-r cursor-pointer hover:opacity-90 transition-all">
+                                            <div class="w-1 h-6 bg-pink-500 mr-2"></div>
+                                            <span class="text-sm">Happy Hour</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">6pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">7pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">8pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">9pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12 border-b border-gray-100">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">10pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                                
+                                <div class="flex items-center h-12">
+                                    <div class="w-12 text-xs text-gray-500 text-right pr-2">11pm</div>
+                                    <div class="flex-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="sidebar-container bg-gray-50 custom-scrollbar overflow-auto">
+            <!-- Fruit Element -->
+            <div class="fruit-container">
+                <div class="w-32 h-32 mx-auto mb-4 rounded-full overflow-hidden">
+                    <img id="fruit-image" src="https://readdy.ai/api/search-image?query=Fresh%20ripe%20mango%20with%20tropical%20leaves%20on%20clean%20white%20background%2C%20natural%20lighting%2C%20vibrant%20orange%20yellow%20color%2C%20minimalist%20composition%2C%20healthy%20organic%20fruit%20photography&width=256&height=256&seq=mango1&orientation=squarish" alt="Seasonal Fruit" class="w-full h-full object-cover object-center">
+                </div>
+                <p id="fruit-text" class="text-gray-800 font-medium">Enjoy a mango today!</p>
+            </div>
+            
+            <!-- October 2025 Calendar -->
+            <div class="month-calendar">
+                <div class="month-header">
+                    <button id="prev-month" class="month-nav-button">
+                        <i class="ri-arrow-left-line"></i>
+                    </button>
+                    <h3 id="current-month" class="month-title">October 2025</h3>
+                    <button id="next-month" class="month-nav-button">
+                        <i class="ri-arrow-right-line"></i>
+                    </button>
+                </div>
+                
+                <div class="calendar-grid">
+                    <div class="calendar-header"></div>
+                    <div class="calendar-header">M</div>
+                    <div class="calendar-header">T</div>
+                    <div class="calendar-header">W</div>
+                    <div class="calendar-header">T</div>
+                    <div class="calendar-header">F</div>
+                    <div class="calendar-header">S</div>
+                    <div class="calendar-header">S</div>
+                    
+                    <div class="week-number">40</div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day">1</div>
+                    <div class="calendar-day">2</div>
+                    <div class="calendar-day">3</div>
+                    <div class="calendar-day">4</div>
+                    <div class="calendar-day">5</div>
+                    
+                    <div class="week-number">41</div>
+                    <div class="calendar-day">6</div>
+                    <div class="calendar-day">7</div>
+                    <div class="calendar-day">8</div>
+                    <div class="calendar-day">9</div>
+                    <div class="calendar-day">10</div>
+                    <div class="calendar-day">11</div>
+                    <div class="calendar-day">12</div>
+                    
+                    <div class="week-number">42</div>
+                    <div class="calendar-day">13</div>
+                    <div class="calendar-day">14</div>
+                    <div class="calendar-day">15</div>
+                    <div class="calendar-day">16</div>
+                    <div class="calendar-day">17</div>
+                    <div class="calendar-day">18</div>
+                    <div class="calendar-day">19</div>
+                    
+                    <div class="week-number">43</div>
+                    <div class="calendar-day">20</div>
+                    <div class="calendar-day">21</div>
+                    <div class="calendar-day">22</div>
+                    <div class="calendar-day">23</div>
+                    <div class="calendar-day">24</div>
+                    <div class="calendar-day">25</div>
+                    <div class="calendar-day">26</div>
+                    
+                    <div class="week-number">44</div>
+                    <div class="calendar-day">27</div>
+                    <div class="calendar-day">28</div>
+                    <div class="calendar-day current-day">29</div>
+                    <div class="calendar-day">30</div>
+                    <div class="calendar-day">31</div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                </div>
+            </div>
+            
+            <!-- November 2025 Calendar -->
+            <div class="month-calendar">
+                <div class="month-header">
+                    <button id="prev-month-2" class="month-nav-button">
+                        <i class="ri-arrow-left-line"></i>
+                    </button>
+                    <span id="next-month-name" class="month-title">November 2025</span>
+                    <button id="next-month-nav" class="month-nav-button">
+                        <i class="ri-arrow-right-line"></i>
+                    </button>
+                </div>
+                
+                <div class="calendar-grid">
+                    <div class="calendar-header"></div>
+                    <div class="calendar-header">M</div>
+                    <div class="calendar-header">T</div>
+                    <div class="calendar-header">W</div>
+                    <div class="calendar-header">T</div>
+                    <div class="calendar-header">F</div>
+                    <div class="calendar-header">S</div>
+                    <div class="calendar-header">S</div>
+                    
+                    <div class="week-number">44</div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day"></div>
+                    <div class="calendar-day">1</div>
+                    <div class="calendar-day">2</div>
+                    
+                    <div class="week-number">45</div>
+                    <div class="calendar-day">3</div>
+                    <div class="calendar-day">4</div>
+                    <div class="calendar-day">5</div>
+                    <div class="calendar-day">6</div>
+                    <div class="calendar-day">7</div>
+                    <div class="calendar-day">8</div>
+                    <div class="calendar-day">9</div>
+                    
+                    <div class="week-number">46</div>
+                    <div class="calendar-day">10</div>
+                    <div class="calendar-day">11</div>
+                    <div class="calendar-day">12</div>
+                    <div class="calendar-day">13</div>
+                    <div class="calendar-day">14</div>
+                    <div class="calendar-day">15</div>
+                    <div class="calendar-day">16</div>
+                    
+                    <div class="week-number">47</div>
+                    <div class="calendar-day">17</div>
+                    <div class="calendar-day">18</div>
+                    <div class="calendar-day">19</div>
+                    <div class="calendar-day">20</div>
+                    <div class="calendar-day">21</div>
+                    <div class="calendar-day">22</div>
+                    <div class="calendar-day">23</div>
+                    
+                    <div class="week-number">48</div>
+                    <div class="calendar-day">24</div>
+                    <div class="calendar-day">25</div>
+                    <div class="calendar-day">26</div>
+                    <div class="calendar-day">27</div>
+                    <div class="calendar-day">28</div>
+                    <div class="calendar-day">29</div>
+                    <div class="calendar-day">30</div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <h3 class="font-medium text-sm mb-3">Quick Actions</h3>
+                <div class="flex space-x-2">
+                    <button id="new-event-btn" class="flex-1 bg-blue-500 text-white py-2 rounded text-sm hover:bg-blue-600 transition-all">
+                        <i class="ri-add-line mr-1"></i> New Event
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Creation Modal -->
+    <div id="event-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="text-lg font-semibold mb-4">Create New Event</h3>
+            <form id="event-form">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Name</label>
+                    <input type="text" id="event-name" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter event name" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                    <select id="event-time" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="9am">9:00 AM</option>
+                        <option value="10am">10:00 AM</option>
+                        <option value="11am">11:00 AM</option>
+                        <option value="1pm">1:00 PM</option>
+                        <option value="3pm">3:00 PM</option>
+                        <option value="4pm">4:00 PM</option>
+                        <option value="6pm">6:00 PM</option>
+                        <option value="7pm">7:00 PM</option>
+                        <option value="8pm">8:00 PM</option>
+                        <option value="9pm">9:00 PM</option>
+                        <option value="10pm">10:00 PM</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-2">
+                    <button type="button" id="cancel-event" class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300 transition-all">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 transition-all">Create Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Date navigation for day view
+            const prevDayBtn = document.getElementById('prev-day');
+            const nextDayBtn = document.getElementById('next-day');
+            const todayBtn = document.getElementById('today-btn');
+            
+            let currentDate = new Date(2025, 9, 29); // October 29, 2025
+            
+            // Update date display
+            function updateDateDisplay() {
+                const dateElements = document.querySelectorAll('#display-date, #current-date');
+                const dayNameElement = document.getElementById('day-name');
+                
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                const formattedDate = currentDate.toLocaleDateString('en-US', options);
+                
+                dateElements.forEach(el => {
+                    el.textContent = formattedDate;
+                });
+                
+                dayNameElement.textContent = currentDate.toLocaleDateString('en-US', { weekday: 'long' });
+            }
+            
+            // Initialize date display
+            updateDateDisplay();
+            
+            // Event listeners for date navigation
+            prevDayBtn.addEventListener('click', function() {
+                currentDate.setDate(currentDate.getDate() - 1);
+                updateDateDisplay();
+            });
+            
+            nextDayBtn.addEventListener('click', function() {
+                currentDate.setDate(currentDate.getDate() + 1);
+                updateDateDisplay();
+            });
+            
+            todayBtn.addEventListener('click', function() {
+                currentDate = new Date();
+                updateDateDisplay();
+            });
+            
+            // Month navigation for sidebar
+            let currentMonthIndex = 9; // October (0-based)
+
+            const months = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+
+            const fruitData = {
+                0: { // Jan-Feb
+                    image: 'https://i.postimg.cc/636J9TYG/orange.png',
+                    text: 'Enjoy fresh oranges!'
+                },
+                2: { // Mar-Apr
+                    image: 'https://i.postimg.cc/SsbRVLSH/pomegranate.png',
+                    text: 'Enjoy pomegranate!'
+                },
+                4: { // May-Jun
+                    image: 'https://i.postimg.cc/ZYBZ0vJB/apple.png',
+                    text: 'Enjoy crisp apples!'
+                },
+                6: { // Jul-Aug
+                    image: 'https://i.postimg.cc/659TsXwh/banana.png',
+                    text: 'Enjoy juicy banana!'
+                },
+                8: { // Sep-Oct
+                    image: 'https://i.postimg.cc/Kv2VF1jb/mango.png',
+                    text: 'Enjoy a mango today!'
+                },
+                10: { // Nov-Dec
+                    image: 'https://i.postimg.cc/DZTnqrw7/apricot.png',
+                    text: 'Enjoy tropical apricot!'
+                }
+            };
+
+            function updateFruitDisplay(monthIndex) {
+                const fruitPairIndex = Math.floor(monthIndex / 2) * 2;
+                const fruit = fruitData[fruitPairIndex];
+
+                document.getElementById('fruit-image').src = fruit.image;
+                document.getElementById('fruit-text').textContent = fruit.text;
+            }
+
+            function updateMonthDisplay() {
+                document.getElementById('current-month').textContent = months[currentMonthIndex] + ' 2025';
+                const nextMonth = (currentMonthIndex + 1) % 12;
+                document.getElementById('next-month-name').textContent = months[nextMonth] + ' 2025';
+                updateFruitDisplay(currentMonthIndex);
+            }
+
+            document.getElementById('prev-month').addEventListener('click', function() {
+                currentMonthIndex = (currentMonthIndex - 1 + 12) % 12;
+                updateMonthDisplay();
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 100);
+            });
+
+            document.getElementById('next-month').addEventListener('click', function() {
+                currentMonthIndex = (currentMonthIndex + 1) % 12;
+                updateMonthDisplay();
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 100);
+            });
+
+            document.getElementById('prev-month-2').addEventListener('click', function() {
+                currentMonthIndex = (currentMonthIndex - 1 + 12) % 12;
+                updateMonthDisplay();
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 100);
+            });
+
+            document.getElementById('next-month-nav').addEventListener('click', function() {
+                currentMonthIndex = (currentMonthIndex + 1) % 12;
+                updateMonthDisplay();
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = 'scale(1)';
+                }, 100);
+            });
+
+            const otherNavButtons = document.querySelectorAll('button:not(#prev-month):not(#next-month):not(#next-month-nav):not(#prev-month-2)');
+            otherNavButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                    }, 100);
+                });
+            });
+
+            updateFruitDisplay(currentMonthIndex);
+            
+            // View buttons
+            const viewButtons = document.querySelectorAll('.flex.bg-gray-600 button');
+            
+            viewButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    viewButtons.forEach(btn => {
+                        btn.classList.remove('bg-white', 'text-gray-600');
+                        btn.classList.add('text-white');
+                    });
+                    
+                    this.classList.add('bg-white', 'text-gray-600');
+                    this.classList.remove('text-white');
+                    
+                    const view = this.textContent.trim();
+                    updateCalendarView(view);
+                });
+            });
+            
+            function updateCalendarView(view) {
+                console.log(`Switching to ${view} view`);
+                // In a real implementation, this would change the calendar layout
+            }
+            
+            // Calendar date selection
+            const calendarDates = document.querySelectorAll('.calendar-day');
+            
+            calendarDates.forEach(date => {
+                if (date.textContent && !isNaN(date.textContent.trim())) {
+                    date.addEventListener('click', function() {
+                        calendarDates.forEach(d => {
+                            d.classList.remove('current-day');
+                        });
+                        
+                        this.classList.add('current-day');
+                    });
+                }
+            });
+            
+            // Event creation functionality
+            const newEventBtn = document.getElementById('new-event-btn');
+            const eventModal = document.getElementById('event-modal');
+            const cancelEventBtn = document.getElementById('cancel-event');
+            const eventForm = document.getElementById('event-form');
+            
+            newEventBtn.addEventListener('click', function() {
+                eventModal.classList.remove('hidden');
+            });
+            
+            cancelEventBtn.addEventListener('click', function() {
+                eventModal.classList.add('hidden');
+                eventForm.reset();
+            });
+            
+            eventForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const eventName = document.getElementById('event-name').value;
+                const eventTime = document.getElementById('event-time').value;
+                
+                if (eventName) {
+                    createEvent(eventName, eventTime);
+                    eventModal.classList.add('hidden');
+                    eventForm.reset();
+                }
+            });
+            
+            function createEvent(name, time) {
+                // Find the time slot for the event
+                const timeSlots = document.querySelectorAll('.flex.items-center.h-12');
+                let targetSlot = null;
+                
+                timeSlots.forEach(slot => {
+                    const timeLabel = slot.querySelector('.text-xs.text-gray-500');
+                    if (timeLabel && timeLabel.textContent.trim() === time) {
+                        targetSlot = slot.querySelector('.flex-1');
+                    }
+                });
+                
+                if (targetSlot) {
+                    // Remove any existing custom event in this slot
+                    const existingEvent = targetSlot.querySelector('.event-custom');
+                    if (existingEvent) {
+                        existingEvent.remove();
+                    }
+                    
+                    // Create the new event element
+                    const eventElement = document.createElement('div');
+                    eventElement.className = 'event-custom absolute inset-0 flex items-center rounded-r cursor-pointer hover:opacity-90 transition-all';
+                    eventElement.innerHTML = `
+                        <div class="w-1 h-6 bg-purple-500 mr-2"></div>
+                        <span class="text-sm">${name}</span>
+                    `;
+                    
+                    // Add click handler to edit the event
+                    eventElement.addEventListener('click', function() {
+                        const currentName = this.querySelector('span').textContent;
+                        const newName = prompt('Edit event name:', currentName);
+                        if (newName && newName.trim() !== '') {
+                            this.querySelector('span').textContent = newName.trim();
+                        }
+                    });
+                    
+                    targetSlot.appendChild(eventElement);
+                }
+            }
+            
+            // Event click handlers for existing events
+            const events = document.querySelectorAll('.event-breakfast, .event-meeting, .event-lunch, .event-happy-hour');
+            
+            events.forEach(event => {
+                event.addEventListener('click', function() {
+                    const eventName = this.querySelector('span').textContent;
+                    const newName = prompt('Edit event name:', eventName);
+                    if (newName && newName.trim() !== '') {
+                        this.querySelector('span').textContent = newName.trim();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
